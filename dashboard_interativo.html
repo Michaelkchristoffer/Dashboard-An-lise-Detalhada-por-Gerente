@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Análise por Gerente</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa; /* Fundo claro */
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            text-align: center;
+            color: #007bff; /* Azul vivo e moderno */
+        }
+        h2 {
+            color: #28a745; /* Verde vivo */
+            border-bottom: 2px solid #28a745;
+            padding-bottom: 10px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section {
+            background-color: #ffffff; /* Branco para seções */
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .upload-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #28a745; /* Verde vivo */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        input[type="file"] {
+            margin: 10px;
+        }
+        .insights {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            font-style: italic;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Dados iniciais embutidos (baseados na análise atual)
+        var currentData = {
+            "BRENO": {
+                "totals": {
+                    "num_empreendimentos": 2,
+                    "meta_qtd_total": "111",
+                    "meta_valor_total": "14370000",
+                    "dif_estoque_total": "121",
+                    "verba_mkt_anual": 150885.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 55.5,
+                    "meta_valor_avg": 7185000.0,
+                    "dif_estoque_avg": 60.5
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 27.0,
+                        "valor": 3510000.0,
+                        "verba": 36855.0
+                    },
+                    "trim2": {
+                        "qtd": 25.0,
+                        "valor": 2670000.0,
+                        "verba": 28035.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "CONDOMÍNIO DHARMA VILLE SANTO AGOSTINHO I",
+                        "LOCAL": "Cabo de Santo agostinho - PE",
+                        "Meta (Valor) TOTAL": 10950000,
+                        "DIF ESTOQUE": 121
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE SANTO AGOSTINHO I",
+                        "LOCAL": "Cabo de Santo agostinho - PE",
+                        "Meta (Valor) TOTAL": 3420000,
+                        "DIF ESTOQUE": 0
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "CONDOMÍNIO DHARMA VILLE SANTO AGOSTINHO I",
+                        "LOCAL": "Cabo de Santo agostinho - PE",
+                        "DIF ESTOQUE": 121,
+                        "Meta (Valor) TOTAL": 10950000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE SANTO AGOSTINHO I",
+                        "LOCAL": "Cabo de Santo agostinho - PE",
+                        "DIF ESTOQUE": 0,
+                        "Meta (Valor) TOTAL": 3420000
+                    }
+                ],
+                "insights": "Portfólio concentrado em projetos de alto valor em PE, mas com DIF ESTOQUE elevado no principal empreendimento."
+            },
+            "EDUARDO": {
+                "totals": {
+                    "num_empreendimentos": 1,
+                    "meta_qtd_total": "48",
+                    "meta_valor_total": "12000000",
+                    "dif_estoque_total": "214",
+                    "verba_mkt_anual": 300000.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 48.0,
+                    "meta_valor_avg": 12000000.0,
+                    "dif_estoque_avg": 214.0
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 10.0,
+                        "valor": 2500000.0,
+                        "verba": 62500.0
+                    },
+                    "trim2": {
+                        "qtd": 14.0,
+                        "valor": 3500000.0,
+                        "verba": 87500.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE UBERABA",
+                        "LOCAL": "Uberaba",
+                        "Meta (Valor) TOTAL": 12000000,
+                        "DIF ESTOQUE": 214
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE UBERABA",
+                        "LOCAL": "Uberaba",
+                        "DIF ESTOQUE": 214,
+                        "Meta (Valor) TOTAL": 12000000
+                    }
+                ],
+                "insights": "Único empreendimento de alto volume, mas com DIF ESTOQUE extremamente alto."
+            },
+            "EVANDRO": {
+                "totals": {
+                    "num_empreendimentos": 1,
+                    "meta_qtd_total": "3",
+                    "meta_valor_total": "210000",
+                    "dif_estoque_total": "0",
+                    "verba_mkt_anual": 2205.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 3.0,
+                    "meta_valor_avg": 210000.0,
+                    "dif_estoque_avg": 0.0
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 3.0,
+                        "valor": 210000.0,
+                        "verba": 2205.0
+                    },
+                    "trim2": {
+                        "qtd": 0.0,
+                        "valor": 0.0,
+                        "verba": 0.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "RESIDENCIAL JARDIM DAS ACACIAS",
+                        "LOCAL": "Sao Joao del Rei - MG",
+                        "Meta (Valor) TOTAL": 210000,
+                        "DIF ESTOQUE": 0
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "RESIDENCIAL JARDIM DAS ACACIAS",
+                        "LOCAL": "Sao Joao del Rei - MG",
+                        "DIF ESTOQUE": 0,
+                        "Meta (Valor) TOTAL": 210000
+                    }
+                ],
+                "insights": "Portfólio pequeno e eficiente, com zero DIF ESTOQUE."
+            },
+            "FELIPE": {
+                "totals": {
+                    "num_empreendimentos": 2,
+                    "meta_qtd_total": "168",
+                    "meta_valor_total": "46350000",
+                    "dif_estoque_total": "424",
+                    "verba_mkt_anual": 1139175.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 84.0,
+                    "meta_valor_avg": 23175000.0,
+                    "dif_estoque_avg": 212.0
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 23.0,
+                        "valor": 18450900.0,
+                        "verba": 446047.5
+                    },
+                    "trim2": {
+                        "qtd": 50.0,
+                        "valor": 14550000.0,
+                        "verba": 357225.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "RESERVA MANHATTAM GREEN - ILHA GRANDE -",
+                        "LOCAL": "Varginha - MG",
+                        "Meta (Valor) TOTAL": 45000000,
+                        "DIF ESTOQUE": 422
+                    },
+                    {
+                        "NOME": "CHACREAMENTO RIO VERDE",
+                        "LOCAL": "Varginha - MG",
+                        "Meta (Valor) TOTAL": 1350000,
+                        "DIF ESTOQUE": 2
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "RESERVA MANHATTAM GREEN - ILHA GRANDE -",
+                        "LOCAL": "Varginha - MG",
+                        "DIF ESTOQUE": 422,
+                        "Meta (Valor) TOTAL": 45000000
+                    },
+                    {
+                        "NOME": "CHACREAMENTO RIO VERDE",
+                        "LOCAL": "Varginha - MG",
+                        "DIF ESTOQUE": 2,
+                        "Meta (Valor) TOTAL": 1350000
+                    }
+                ],
+                "insights": "Foco em projetos premium, mas DIF ESTOQUE concentrado no maior empreendimento."
+            },
+            "FRANCISCO": {
+                "totals": {
+                    "num_empreendimentos": 4,
+                    "meta_qtd_total": "299",
+                    "meta_valor_total": "26930000",
+                    "dif_estoque_total": "496",
+                    "verba_mkt_anual": 520765.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 74.75,
+                    "meta_valor_avg": 6732500.0,
+                    "dif_estoque_avg": 124.0
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 70.0,
+                        "valor": 5925000.0,
+                        "verba": 80737.5
+                    },
+                    "trim2": {
+                        "qtd": 55.0,
+                        "valor": 6165000.0,
+                        "verba": 82022.5
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "LOTEAMENTO FECHADO OURO VERDE",
+                        "LOCAL": "Valparaiso de Goias - GO",
+                        "Meta (Valor) TOTAL": 10400000,
+                        "DIF ESTOQUE": 37
+                    },
+                    {
+                        "NOME": "LOTEAMENTO ALTO BONITO",
+                        "LOCAL": "Nossa Senhora do Socorro - ",
+                        "Meta (Valor) TOTAL": 9600000,
+                        "DIF ESTOQUE": 100
+                    },
+                    {
+                        "NOME": "PARQUE JARDIM SÃO PAULO",
+                        "LOCAL": "Luziânia - GO",
+                        "Meta (Valor) TOTAL": 3960000,
+                        "DIF ESTOQUE": 359
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "PARQUE JARDIM SÃO PAULO",
+                        "LOCAL": "Luziânia - GO",
+                        "DIF ESTOQUE": 359,
+                        "Meta (Valor) TOTAL": 3960000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO ALTO BONITO",
+                        "LOCAL": "Nossa Senhora do Socorro - ",
+                        "DIF ESTOQUE": 100,
+                        "Meta (Valor) TOTAL": 9600000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO FECHADO OURO VERDE",
+                        "LOCAL": "Valparaiso de Goias - GO",
+                        "DIF ESTOQUE": 37,
+                        "Meta (Valor) TOTAL": 10400000
+                    }
+                ],
+                "insights": "Líder em Qtd total, com foco em GO e empreendimentos de escala."
+            },
+            "GUILHERME": {
+                "totals": {
+                    "num_empreendimentos": 18,
+                    "meta_qtd_total": "217",
+                    "meta_valor_total": "20310000",
+                    "dif_estoque_total": "426",
+                    "verba_mkt_anual": 213255.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 12.055555555555555,
+                    "meta_valor_avg": 1128333.3333333333,
+                    "dif_estoque_avg": 23.666666666666668
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 52.0,
+                        "valor": 4826000.0,
+                        "verba": 627304.0395
+                    },
+                    "trim2": {
+                        "qtd": 57.0,
+                        "valor": 6561000.0,
+                        "verba": 68890.5
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "CONDOMINIO DHARMA VILLE",
+                        "LOCAL": "Lavras - MG",
+                        "Meta (Valor) TOTAL": 5040000,
+                        "DIF ESTOQUE": 94
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE CATAGUASES",
+                        "LOCAL": "Cataguases - MG",
+                        "Meta (Valor) TOTAL": 4250000,
+                        "DIF ESTOQUE": 75
+                    },
+                    {
+                        "NOME": "LOTEAMENTO VIVENDAS CAP BARBACENA",
+                        "LOCAL": "Barbacena - MG",
+                        "Meta (Valor) TOTAL": 2400000,
+                        "DIF ESTOQUE": 2
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "NOVA CIDADE",
+                        "LOCAL": "Barbacena - MG",
+                        "DIF ESTOQUE": 99,
+                        "Meta (Valor) TOTAL": 420000
+                    },
+                    {
+                        "NOME": "CONDOMINIO DHARMA VILLE",
+                        "LOCAL": "Lavras - MG",
+                        "DIF ESTOQUE": 94,
+                        "Meta (Valor) TOTAL": 5040000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE CATAGUASES",
+                        "LOCAL": "Cataguases - MG",
+                        "DIF ESTOQUE": 75,
+                        "Meta (Valor) TOTAL": 4250000
+                    }
+                ],
+                "insights": "Maior número de empreendimentos, mas valores médios baixos."
+            },
+            "LEONARDO KINEIP": {
+                "totals": {
+                    "num_empreendimentos": 16,
+                    "meta_qtd_total": "234",
+                    "meta_valor_total": "24264000",
+                    "dif_estoque_total": "332",
+                    "verba_mkt_anual": 254772.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 14.625,
+                    "meta_valor_avg": 1516500.0,
+                    "dif_estoque_avg": 20.75
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 64.0,
+                        "valor": 7716000.0,
+                        "verba": 81018.0
+                    },
+                    "trim2": {
+                        "qtd": 56.0,
+                        "valor": 130886000.0,
+                        "verba": 2073618.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "LOTEAMENTO PATRIMONIO",
+                        "LOCAL": "Tres Coraçoes - MG",
+                        "Meta (Valor) TOTAL": 5040000,
+                        "DIF ESTOQUE": 228
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE MAFRA",
+                        "LOCAL": "Mafra - SC",
+                        "Meta (Valor) TOTAL": 3700000,
+                        "DIF ESTOQUE": 0
+                    },
+                    {
+                        "NOME": "LOTEAMENTO JARDIM PROGRESSO",
+                        "LOCAL": "Potim - SP",
+                        "Meta (Valor) TOTAL": 3000000,
+                        "DIF ESTOQUE": 1
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "LOTEAMENTO PATRIMONIO",
+                        "LOCAL": "Tres Coraçoes - MG",
+                        "DIF ESTOQUE": 228,
+                        "Meta (Valor) TOTAL": 5040000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO RESIDENCIAL DHARMA",
+                        "LOCAL": "Tres Coraçoes - MG",
+                        "DIF ESTOQUE": 94,
+                        "Meta (Valor) TOTAL": 1464000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO SAN MARINO",
+                        "LOCAL": "Varginha - MG",
+                        "DIF ESTOQUE": 5,
+                        "Meta (Valor) TOTAL": 1020000
+                    }
+                ],
+                "insights": "Bom equilíbrio em Qtd e valor, com foco em MG/SC/SP."
+            },
+            "LUCIANO": {
+                "totals": {
+                    "num_empreendimentos": 5,
+                    "meta_qtd_total": "46",
+                    "meta_valor_total": "5790000",
+                    "dif_estoque_total": "10",
+                    "verba_mkt_anual": 60795.0
+                },
+                "averages": {
+                    "meta_qtd_avg": 9.2,
+                    "meta_valor_avg": 1158000.0,
+                    "dif_estoque_avg": 2.0
+                },
+                "trimestral": {
+                    "trim1": {
+                        "qtd": 17.0,
+                        "valor": 1380000.0,
+                        "verba": 14490.000000000002
+                    },
+                    "trim2": {
+                        "qtd": 11.0,
+                        "valor": 1400000.0,
+                        "verba": 14700.0
+                    }
+                },
+                "top_meta_valor": [
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE XANXERÊ",
+                        "LOCAL": "Xanxere - SC",
+                        "Meta (Valor) TOTAL": 3000000,
+                        "DIF ESTOQUE": 0
+                    },
+                    {
+                        "NOME": "LOTEAMENTO POUSADA DO SOL",
+                        "LOCAL": "Pouso alegre - MG",
+                        "Meta (Valor) TOTAL": 1950000,
+                        "DIF ESTOQUE": 5
+                    },
+                    {
+                        "NOME": "LOTEAMENTO PARQUE IMPERADOR",
+                        "LOCAL": "Bragança Paulista - SP",
+                        "Meta (Valor) TOTAL": 540000,
+                        "DIF ESTOQUE": 5
+                    }
+                ],
+                "top_dif_estoque": [
+                    {
+                        "NOME": "LOTEAMENTO PARQUE IMPERADOR",
+                        "LOCAL": "Bragança Paulista - SP",
+                        "DIF ESTOQUE": 5,
+                        "Meta (Valor) TOTAL": 540000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO POUSADA DO SOL",
+                        "LOCAL": "Pouso alegre - MG",
+                        "DIF ESTOQUE": 5,
+                        "Meta (Valor) TOTAL": 1950000
+                    },
+                    {
+                        "NOME": "LOTEAMENTO DHARMA VILLE XANXERÊ",
+                        "LOCAL": "Xanxere - SC",
+                        "DIF ESTOQUE": 0,
+                        "Meta (Valor) TOTAL": 3000000
+                    }
+                ],
+                "insights": "Desempenho eficiente com DIF ESTOQUE baixo."
+            }
+        };
+
+        // Função para popular o dashboard com dados
+        function populateDashboard(data) {
+            var dashboard = document.getElementById('dashboard');
+            dashboard.innerHTML = ''; // Limpar conteúdo anterior
+
+            for (var gerente in data) {
+                var section = document.createElement('div');
+                section.className = 'section';
+                section.id = 'gerente-' + gerente.replace(/\s+/g, '-');
+
+                var html = '<h2>' + gerente + '</h2>';
+                html += '<p><strong>Número de Empreendimentos:</strong> ' + data[gerente].totals.num_empreendimentos + '</p>';
+                html += '<p><strong>Totais Anuais:</strong></p>';
+                html += '<table><tr><th>Meta Qtd</th><th>Meta Valor</th><th>DIF ESTOQUE</th><th>Verba Mkt Anual</th></tr>';
+                html += '<tr><td>' + data[gerente].totals.meta_qtd_total + '</td><td>R$ ' + parseFloat(data[gerente].totals.meta_valor_total).toLocaleString('pt-BR') + '</td><td>' + data[gerente].totals.dif_estoque_total + '</td><td>R$ ' + parseFloat(data[gerente].totals.verba_mkt_anual).toLocaleString('pt-BR') + '</td></tr></table>';
+
+                html += '<p><strong>Médias por Empreendimento:</strong></p>';
+                html += '<table><tr><th>Meta Qtd Avg</th><th>Meta Valor Avg</th><th>DIF ESTOQUE Avg</th></tr>';
+                html += '<tr><td>' + data[gerente].averages.meta_qtd_avg.toFixed(2) + '</td><td>R$ ' + data[gerente].averages.meta_valor_avg.toLocaleString('pt-BR') + '</td><td>' + data[gerente].averages.dif_estoque_avg.toFixed(2) + '</td></tr></table>';
+
+                html += '<p><strong>Breakdown Trimestral:</strong></p>';
+                html += '<table><tr><th>Trimestre</th><th>Meta Qtd</th><th>Meta Valor</th><th>Verba Mkt</th></tr>';
+                html += '<tr><td>1º</td><td>' + data[gerente].trimestral.trim1.qtd + '</td><td>R$ ' + parseFloat(data[gerente].trimestral.trim1.valor).toLocaleString('pt-BR') + '</td><td>R$ ' + parseFloat(data[gerente].trimestral.trim1.verba).toLocaleString('pt-BR') + '</td></tr>';
+                html += '<tr><td>2º</td><td>' + data[gerente].trimestral.trim2.qtd + '</td><td>R$ ' + parseFloat(data[gerente].trimestral.trim2.valor).toLocaleString('pt-BR') + '</td><td>R$ ' + parseFloat(data[gerente].trimestral.trim2.verba).toLocaleString('pt-BR') + '</td></tr></table>';
+
+                // Adicionar gráfico interativo para metas trimestrais (Qtd)
+                html += '<p><strong>Gráfico de Metas Trimestrais (Qtd):</strong></p>';
+                html += '<div class="chart-container"><canvas id="chart-qtd-' + gerente.replace(/\s+/g, '-') + '"></canvas></div>';
+
+                // Adicionar gráfico interativo para metas trimestrais (Valor)
+                html += '<p><strong>Gráfico de Metas Trimestrais (Valor):</strong></p>';
+                html += '<div class="chart-container"><canvas id="chart-valor-' + gerente.replace(/\s+/g, '-') + '"></canvas></div>';
+
+                html += '<p><strong>Top 3 Empreendimentos por Meta Valor:</strong></p>';
+                html += '<table><tr><th>Nome</th><th>Local</th><th>Meta Valor</th><th>DIF ESTOQUE</th></tr>';
+                data[gerente].top_meta_valor.forEach(function(item) {
+                    html += '<tr><td>' + (item.NOME || '') + '</td><td>' + (item.LOCAL || '') + '</td><td>R$ ' + parseFloat(item['Meta (Valor) TOTAL'] || 0).toLocaleString('pt-BR') + '</td><td>' + (item['DIF ESTOQUE'] || 0) + '</td></tr>';
+                });
+                html += '</table>';
+
+                html += '<p><strong>Top 3 Empreendimentos por DIF ESTOQUE:</strong></p>';
+                html += '<table><tr><th>Nome</th><th>Local</th><th>DIF ESTOQUE</th><th>Meta Valor</th></tr>';
+                data[gerente].top_dif_estoque.forEach(function(item) {
+                    html += '<tr><td>' + (item.NOME || '') + '</td><td>' + (item.LOCAL || '') + '</td><td>' + (item['DIF ESTOQUE'] || 0) + '</td><td>R$ ' + parseFloat(item['Meta (Valor) TOTAL'] || 0).toLocaleString('pt-BR') + '</td></tr>';
+                });
+                html += '</table>';
+
+                html += '<div class="insights"><strong>Insights:</strong> ' + data[gerente].insights + '</div>';
+
+                section.innerHTML = html;
+                dashboard.appendChild(section);
+
+                // Criar gráficos após adicionar o HTML
+                createCharts(gerente, data[gerente].trimestral);
+            }
+        }
+
+        // Função para criar gráficos interativos com Chart.js
+        function createCharts(gerente, trimestral) {
+            // Gráfico para Meta Qtd
+            var ctxQtd = document.getElementById('chart-qtd-' + gerente.replace(/\s+/g, '-')).getContext('2d');
+            new Chart(ctxQtd, {
+                type: 'bar',
+                data: {
+                    labels: ['1º Trimestre', '2º Trimestre'],
+                    datasets: [{
+                        label: 'Meta Qtd',
+                        data: [trimestral.trim1.qtd, trimestral.trim2.qtd],
+                        backgroundColor: ['#007bff', '#28a745'],
+                        borderColor: ['#0056b3', '#1e7e34'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+
+            // Gráfico para Meta Valor
+            var ctxValor = document.getElementById('chart-valor-' + gerente.replace(/\s+/g, '-')).getContext('2d');
+            new Chart(ctxValor, {
+                type: 'line',
+                data: {
+                    labels: ['1º Trimestre', '2º Trimestre'],
+                    datasets: [{
+                        label: 'Meta Valor (R$)',
+                        data: [trimestral.trim1.valor, trimestral.trim2.valor],
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função para upload e processamento de novo arquivo
+        function handleFileUpload() {
+            var file = document.getElementById('fileUpload').files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var arrayBuffer = e.target.result;
+                    var workbook = XLSX.read(arrayBuffer, {type: 'array'});
+                    var sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    var json = XLSX.utils.sheet_to_json(sheet, {header:1, defval: ''});
+
+                    // Agrupar por gerente (coluna index 5: GERENTE ATUAL)
+                    var groups = {};
+                    for (var i = 1; i < json.length - 1; i++) { // Ignorar header e última linha de totais
+                        var row = json[i];
+                        var gerente = row[5] || 'Desconhecido';
+                        if (!groups[gerente]) groups[gerente] = [];
+                        groups[gerente].push(row);
+                    }
+
+                    // Calcular novos dados
+                    var newData = {};
+                    for (var gerente in groups) {
+                        var group = groups[gerente];
+                        var num = group.length;
+                        var meta_qtd = 0, meta_valor = 0, dif = 0, verba = 0;
+                        var trim1_qtd = 0, trim1_valor = 0, trim1_verba = 0;
+                        var trim2_qtd = 0, trim2_valor = 0, trim2_verba = 0;
+                        var top_meta = [];
+                        var top_dif = [];
+
+                        group.forEach(function(row) {
+                            meta_qtd += parseFloat(row[2]) || 0;
+                            meta_valor += parseFloat(row[3]) || 0;
+                            dif += parseFloat(row[4]) || 0;
+                            verba += parseFloat(row[6]) || 0;
+                            trim1_qtd += parseFloat(row[7]) || 0;
+                            trim1_valor += parseFloat(row[8]) || 0;
+                            trim1_verba += parseFloat(row[9]) || 0;
+                            trim2_qtd += parseFloat(row[10]) || 0;
+                            trim2_valor += parseFloat(row[11]) || 0;
+                            trim2_verba += parseFloat(row[12]) || 0;
+
+                            // Tops
+                            top_meta.push({NOME: row[0], LOCAL: row[1], 'Meta (Valor) TOTAL': parseFloat(row[3]) || 0, 'DIF ESTOQUE': parseFloat(row[4]) || 0});
+                            top_dif.push({NOME: row[0], LOCAL: row[1], 'DIF ESTOQUE': parseFloat(row[4]) || 0, 'Meta (Valor) TOTAL': parseFloat(row[3]) || 0});
+                        });
+
+                        top_meta.sort((a, b) => b['Meta (Valor) TOTAL'] - a['Meta (Valor) TOTAL']).splice(3);
+                        top_dif.sort((a, b) => b['DIF ESTOQUE'] - a['DIF ESTOQUE']).splice(3);
+
+                        newData[gerente] = {
+                            totals: {num_empreendimentos: num, meta_qtd_total: meta_qtd, meta_valor_total: meta_valor, dif_estoque_total: dif, verba_mkt_anual: verba},
+                            averages: {meta_qtd_avg: num ? meta_qtd / num : 0, meta_valor_avg: num ? meta_valor / num : 0, dif_estoque_avg: num ? dif / num : 0},
+                            trimestral: {trim1: {qtd: trim1_qtd, valor: trim1_valor, verba: trim1_verba}, trim2: {qtd: trim2_qtd, valor: trim2_valor, verba: trim2_verba}},
+                            top_meta_valor: top_meta,
+                            top_dif_estoque: top_dif,
+                            insights: '' // Insights podem ser adicionados manualmente ou gerados dinamicamente se necessário
+                        };
+                    }
+
+                    currentData = newData;
+                    populateDashboard(newData);
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                alert('Por favor, selecione um arquivo .xlsx');
+            }
+        }
+
+        // Função para exportar análise como Excel
+        function exportExcel() {
+            var ws_data = [['Gerente', 'Num Empreendimentos', 'Meta Qtd Total', 'Meta Valor Total', 'DIF ESTOQUE Total', 'Verba Mkt Anual']];
+            for (var gerente in currentData) {
+                var d = currentData[gerente].totals;
+                ws_data.push([gerente, d.num_empreendimentos, d.meta_qtd_total, d.meta_valor_total, d.dif_estoque_total, d.verba_mkt_anual]);
+            }
+            var ws = XLSX.utils.aoa_to_sheet(ws_data);
+            var wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Analise Gerentes');
+            XLSX.writeFile(wb, 'Analise_Gerentes.xlsx');
+        }
+
+        // Carregar dashboard inicial
+        window.onload = function() {
+            populateDashboard(currentData);
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Dashboard Análise Detalhada por Gerente</h1>
+        <div class="upload-section">
+            <input type="file" id="fileUpload" accept=".xlsx">
+            <button onclick="handleFileUpload()">Upload Novo Arquivo</button>
+            <button onclick="exportExcel()">Exportar Análise como Excel</button>
+        </div>
+        <div id="dashboard"></div>
+    </div>
+</body>
+</html>
